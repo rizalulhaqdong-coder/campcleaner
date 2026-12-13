@@ -1,0 +1,103 @@
+{
+  "entities": {
+    "StoreProfile": {
+      "title": "StoreProfile",
+      "description": "Profil toko Camp Cleaner, koordinat pin Google Maps, pengaturan footer nota, dan printer thermal.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID pemilik toko" },
+        "storeName": { "type": "string", "description": "Nama toko pada header nota" },
+        "phone": { "type": "string", "description": "Nomor telepon/WhatsApp toko" },
+        "addressText": { "type": "string", "description": "Alamat teks toko" },
+        "storeLat": { "type": "number", "description": "Latitude pin lokasi toko (opsional)" },
+        "storeLng": { "type": "number", "description": "Longitude pin lokasi toko (opsional)" },
+        "receiptFooter": { "type": "string", "description": "Catatan kaki di bagian bawah nota" },
+        "printerName": { "type": "string", "description": "Nama printer Bluetooth thermal tersimpan" },
+        "printerAddress": { "type": "string", "description": "Alamat MAC printer Bluetooth thermal" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["userId", "storeName", "phone", "addressText", "receiptFooter", "printerName", "printerAddress", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Produk atau layanan Camp Cleaner lengkap dengan stok, harga modal, harga jual, dan foto thumbnail.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID pemilik" },
+        "name": { "type": "string", "description": "Nama produk atau layanan" },
+        "sku": { "type": "string", "description": "Kode SKU produk" },
+        "category": { "type": "string", "description": "Kategori produk" },
+        "unit": { "type": "string", "description": "Satuan unit (pcs, botol, pasang, paket)" },
+        "costPrice": { "type": "integer", "description": "Harga modal dalam Rupiah" },
+        "sellingPrice": { "type": "integer", "description": "Harga jual dalam Rupiah" },
+        "stockQty": { "type": "integer", "description": "Jumlah stok tersedia saat ini" },
+        "minStockAlert": { "type": "integer", "description": "Batas minimum peringatan stok menipis" },
+        "photoBase64": { "type": "string", "description": "Thumbnail foto produk terkompresi dalam Base64 (opsional)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["userId", "name", "sku", "category", "unit", "costPrice", "sellingPrice", "stockQty", "minStockAlert", "createdAt", "updatedAt"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Riwayat mutasi stok masuk, keluar, opname, dan pengurangan penjualan.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID pemilik" },
+        "productId": { "type": "string", "description": "ID dokumen produk terkait" },
+        "productName": { "type": "string", "description": "Snapshot nama produk saat mutasi" },
+        "movementType": { "type": "string", "enum": ["IN", "OUT", "ADJUST", "SALE"], "description": "Jenis mutasi stok" },
+        "quantityDelta": { "type": "integer", "description": "Perubahan jumlah stok (positif/negatif)" },
+        "stockBefore": { "type": "integer", "description": "Stok sebelum mutasi" },
+        "stockAfter": { "type": "integer", "description": "Stok sesudah mutasi" },
+        "note": { "type": "string", "description": "Catatan mutasi stok" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["userId", "productId", "productName", "movementType", "quantityDelta", "stockBefore", "stockAfter", "note", "createdAt"]
+    },
+    "SaleTransaction": {
+      "title": "SaleTransaction",
+      "description": "Transaksi penjualan kasir beserta detail item, pembayaran, dan pin alamat pengiriman.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID pemilik" },
+        "receiptNumber": { "type": "string", "description": "Nomor nota unik transaksi" },
+        "items": { "type": "array", "description": "Daftar baris item transaksi (maksimal 50)" },
+        "subtotal": { "type": "integer", "description": "Subtotal sebelum diskon" },
+        "discount": { "type": "integer", "description": "Nominal diskon dalam Rupiah" },
+        "totalAmount": { "type": "integer", "description": "Total akhir transaksi" },
+        "paidAmount": { "type": "integer", "description": "Nominal pembayaran diterima" },
+        "changeAmount": { "type": "integer", "description": "Nominal kembalian" },
+        "paymentMethod": { "type": "string", "enum": ["TUNAI", "QRIS", "TRANSFER"], "description": "Metode pembayaran" },
+        "customerName": { "type": "string", "description": "Nama pelanggan" },
+        "customerPhone": { "type": "string", "description": "Nomor HP/WhatsApp pelanggan" },
+        "deliveryAddress": { "type": "string", "description": "Alamat pengiriman pelanggan" },
+        "deliveryLat": { "type": "number", "description": "Latitude pin alamat pengiriman (opsional)" },
+        "deliveryLng": { "type": "number", "description": "Longitude pin alamat pengiriman (opsional)" },
+        "status": { "type": "string", "enum": ["COMPLETED", "VOID"], "description": "Status transaksi" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["userId", "receiptNumber", "items", "subtotal", "discount", "totalAmount", "paidAmount", "changeAmount", "paymentMethod", "customerName", "customerPhone", "deliveryAddress", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreProfile" },
+      "description": "Dokumen profil toko pengguna (settingId = 'store')"
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Daftar produk dan stok milik pengguna"
+    },
+    "/users/{userId}/stock_movements/{movementId}": {
+      "schema": { "$ref": "#/entities/StockMovement" },
+      "description": "Riwayat mutasi stok produk milik pengguna"
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/SaleTransaction" },
+      "description": "Riwayat transaksi penjualan dan nota milik pengguna"
+    }
+  }
+}

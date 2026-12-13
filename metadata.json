@@ -1,0 +1,6 @@
+{
+  "name": "Camp Cleaner",
+  "description": "Aplikasi kasir, data & input stok barang, pengaturan harga, cetak nota thermal Bluetooth & PDF, serta pin lokasi Google Maps untuk Camp Cleaner.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
