@@ -1,0 +1,121 @@
+name: Publish Prebuilt Debug APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "apk-distribution/app-debug.apk"
+      - "apk-distribution/app-debug.apk.sha256"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish-apk:
+    name: Validate and Publish Prebuilt APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate prebuilt APK presence and archive integrity
+        id: validate_apk
+        run: |
+          set -euo pipefail
+          APK_PATH="apk-distribution/app-debug.apk"
+          SHA_PATH="apk-distribution/app-debug.apk.sha256"
+
+          if [ ! -s "$APK_PATH" ]; then
+            echo "::error::Prebuilt APK not found or empty at $APK_PATH"
+            exit 1
+          fi
+
+          if [ ! -s "$SHA_PATH" ]; then
+            echo "::error::Checksum file not found or empty at $SHA_PATH"
+            exit 1
+          fi
+
+          unzip -tq "$APK_PATH"
+
+          APK_BYTES=$(stat -c%s "$APK_PATH")
+          APK_HUMAN=$(ls -lh "$APK_PATH" | awk '{print $5}')
+          echo "apk_bytes=$APK_BYTES" >> "$GITHUB_OUTPUT"
+          echo "apk_human=$APK_HUMAN" >> "$GITHUB_OUTPUT"
+
+      - name: Verify SHA-256 checksum
+        id: verify_checksum
+        working-directory: apk-distribution
+        run: |
+          set -euo pipefail
+          sha256sum -c app-debug.apk.sha256
+          ACTUAL_SHA256=$(sha256sum app-debug.apk | awk '{print $1}')
+          echo "sha256=$ACTUAL_SHA256" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release and upload APK
+        id: publish_release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="debug-apk-build-${{ github.run_number }}-${{ github.run_attempt }}"
+          DIRECT_URL="https://github.com/${{ github.repository }}/releases/latest/download/app-debug.apk"
+
+          {
+            echo "### Camp Cleaner — Debug APK Build"
+            echo ""
+            echo "- **Application:** Camp Cleaner"
+            echo "- **Application ID:** \`com.aistudio.campcleaner.xkqzmp\`"
+            echo "- **Build Type:** Debug APK (Pre-compiled in Google AI Studio)"
+            echo "- **APK Size:** ${{ steps.validate_apk.outputs.apk_human }} (${{ steps.validate_apk.outputs.apk_bytes }} bytes)"
+            echo "- **SHA-256:** \`${{ steps.verify_checksum.outputs.sha256 }}\`"
+            echo ""
+            echo "#### Direct Download"
+            echo "$DIRECT_URL"
+          } > /tmp/release-notes.md
+
+          gh release create "$TAG" \
+            "apk-distribution/app-debug.apk#app-debug.apk" \
+            "apk-distribution/app-debug.apk.sha256#app-debug.apk.sha256" \
+            --title "Camp Cleaner Debug APK (Build #${{ github.run_number }}.${{ github.run_attempt }})" \
+            --notes-file /tmp/release-notes.md \
+            --latest
+
+          RELEASE_URL=$(gh release view "$TAG" --json url --jq .url)
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "release_url=$RELEASE_URL" >> "$GITHUB_OUTPUT"
+          echo "direct_url=$DIRECT_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Write workflow summary
+        if: always()
+        run: |
+          {
+            echo "## APK Release Automation Summary"
+            echo ""
+            if [ "${{ job.status }}" = "success" ]; then
+              echo "- **Status:** SUCCESSFUL"
+            else
+              echo "- **Status:** FAILED (${{ job.status }})"
+              if [ "${{ steps.validate_apk.outcome }}" = "failure" ]; then
+                echo "- **Failed Stage:** APK Presence & Archive Validation"
+              elif [ "${{ steps.verify_checksum.outcome }}" = "failure" ]; then
+                echo "- **Failed Stage:** SHA-256 Checksum Verification"
+              elif [ "${{ steps.publish_release.outcome }}" = "failure" ]; then
+                echo "- **Failed Stage:** GitHub Release Creation & Asset Upload"
+              fi
+            fi
+            echo "- **Application:** Camp Cleaner"
+            echo "- **Application ID:** \`com.aistudio.campcleaner.xkqzmp\`"
+            echo "- **Release Tag:** \`${{ steps.publish_release.outputs.tag || 'N/A' }}\`"
+            echo "- **APK Size:** ${{ steps.validate_apk.outputs.apk_human || 'N/A' }} (${{ steps.validate_apk.outputs.apk_bytes || '0' }} bytes)"
+            echo "- **SHA-256:** \`${{ steps.verify_checksum.outputs.sha256 || 'N/A' }}\`"
+            echo "- **GitHub Release Page:** ${{ steps.publish_release.outputs.release_url || 'N/A' }}"
+            echo "- **Direct Download Link:** ${{ steps.publish_release.outputs.direct_url || 'N/A' }}"
+          } >> "$GITHUB_STEP_SUMMARY"
